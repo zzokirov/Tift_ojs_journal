@@ -100,16 +100,26 @@ def tr(obj, field, lang):
 
 
 def localized(obj, field, primary_lang):
-    """{lang: qiymat} — barcha tillar; asosiy tilda bo'sh bo'lsa asosiy maydon olinadi."""
-    out = {}
+    """{lang: qiymat} — barcha tillar; asosiy tilda bo'sh bo'lsa asosiy maydon olinadi.
+
+    Boshqa tildagi qiymat asosiy tildagi bilan aynan bir xil bo'lsa (tarjima emas, nusxa),
+    u tashlab yuboriladi: OJS'da bir matn uch tilda takrorlanmasin."""
+    vals = {lang: tr(obj, field, lang) for lang in LANGS}
+    if not vals.get(primary_lang):
+        vals[primary_lang] = clean(getattr(obj, field, "")) or None
+    main = vals.get(primary_lang)
+    if not main:
+        # Asosiy tilda umuman yo'q: birinchi topilgan qiymatni asosiy tilga qo'yamiz
+        first = next((v for v in vals.values() if v), None)
+        if not first:
+            return {}
+        vals = {l: v for l, v in vals.items() if v and v != first}
+        return {primary_lang: first, **vals}
+    out = {primary_lang: main}
     for lang in LANGS:
-        v = tr(obj, field, lang)
-        if v:
+        v = vals.get(lang)
+        if lang != primary_lang and v and v != main:
             out[lang] = v
-    if primary_lang not in out:
-        base = clean(getattr(obj, field, ""))
-        if base:
-            out[primary_lang] = base
     return out
 
 
@@ -269,8 +279,10 @@ def build_article(parent, article, issue, opts, store, report, seq, art_file):
                      or _dt.date(int(issue.year), 1, 1))
     date_sub = _date(getattr(article, "created_at", None)) or date_pub
 
+    # current_publication_id publication ichidagi <id type="internal"> bilan bir xil bo'lishi shart,
+    # aks holda OJS submissions.current_publication_id ni NULL qoldiradi (maqola ko'rinmaydi).
     art = _sub(parent, "article", stage="production", status=STATUS_PUBLISHED,
-               date_submitted=date_sub, locale=locale)
+               date_submitted=date_sub, locale=locale, current_publication_id=article.pk)
     _sub(art, "id", str(article.pk), type="internal", advice="ignore")
 
     file_id = None

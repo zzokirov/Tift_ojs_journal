@@ -50,7 +50,7 @@ def make_fixture(tmp):
             category=cat, start_page=5, end_page=12, published_at=dt.date(2025, 9, 30),
             created_at=dt.datetime(2025, 6, 1, 9, 0))
     a2 = NS(pk=102, article_language="ru", title="Статья без категории", title_uz=None,
-            title_ru="Статья без категории", title_en=None, abstract="", abstract_uz=None,
+            title_ru="Статья без категории", title_en="Статья без категории", abstract="", abstract_uz=None,
             abstract_ru=None, abstract_en=None, keywords="", keywords_uz=None, keywords_ru=None,
             keywords_en=None, authors="Иванов Иван, Петров Петр\x0b", corresponding_author_email="",
             corresponding_author_name="", category=None, start_page=None, end_page=None,
@@ -86,6 +86,9 @@ class ExportTest(unittest.TestCase):
         self.assertIn('section_ref="ART"', xml)
         self.assertNotIn("\x0b", xml)
         self.assertIn('url_path="a101"', xml)
+        self.assertIn('current_publication_id="101"', xml)
+        # a2: ruscha sarlavha uz/en ga nusxa qilingan — faqat bir marta chiqishi kerak
+        self.assertEqual(xml.count("Статья без категории"), 1)
         self.assertIn('url_path="i7"', xml)
 
     def test_embed_mode_valid(self):

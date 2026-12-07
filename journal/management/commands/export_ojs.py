@@ -68,6 +68,8 @@ class Command(BaseCommand):
                             help="Muallif ismini bo'lish: 'Familiya Ism' (standart), 'Ism Familiya', yoki to'liq ism")
         parser.add_argument('--locale', action='append', default=[],
                             help="Til moslash (standart: uz=uz_Latn, ru=ru, en=en). Kirill uchun: --locale uz=uz")
+        parser.add_argument('--journal-path', action='append', default=[],
+                            help="OJS'dagi jurnal yo'li (path, maks. 32 belgi): eski-slug=yangi-path")
         parser.add_argument('--validate', action='store_true', help="Har bir XML'ni ojs/xsd/native.xsd bo'yicha tekshirish (lxml kerak)")
 
     def handle(self, *args, **o):
@@ -77,6 +79,12 @@ class Command(BaseCommand):
             k, _, v = pair.partition('=')
             if k and v:
                 locale_map[k.strip()] = v.strip()
+
+        path_map = {}
+        for pair in o['journal_path']:
+            k, _, v = pair.partition('=')
+            if k and v:
+                path_map[k.strip()] = v.strip()
 
         journals = Journal.objects.all().order_by('display_order', 'id')
         if o['journal']:
@@ -98,6 +106,10 @@ class Command(BaseCommand):
                 issue_galleys=not o['no_issue_galleys'], issue_covers=not o['no_issue_covers'],
             )
             report = ox.ExportReport()
+            ojs_path = path_map.get(j.slug, j.slug)
+            if len(ojs_path) > 32:
+                report.warn(f"OJS path '{ojs_path}' {len(ojs_path)} belgi — OJS ruxsat bergan 32 dan uzun. "
+                            f"--journal-path {j.slug}=<qisqaroq> bilan bering")
 
             issues = JournalIssue.objects.filter(journal=j)
             if not o['all_issues']:
@@ -129,10 +141,10 @@ class Command(BaseCommand):
             if orphan:
                 report.warn(f"{orphan} ta chop etilgan maqola hech bir songa biriktirilmagan — eksport qilinmadi")
 
-            self._write_settings(j, jdir, opts)
+            self._write_settings(j, jdir, opts, ojs_path)
             self._write_board(j, jdir)
             self._write_assets(j, jdir)
-            self._write_import_sh(j, jdir, xml_files)
+            self._write_import_sh(j, jdir, xml_files, ojs_path)
 
             self.stdout.write(self.style.SUCCESS(
                 f"[{j.slug}] {report.issues} son, {report.articles} maqola, {report.files} fayl -> {jdir}"))
@@ -157,17 +169,16 @@ class Command(BaseCommand):
 
     # ── Qo'shimcha fayllar ──────────────────────────────────────────────────
 
-    def _write_settings(self, j, jdir, opts):
+    def _write_settings(self, j, jdir, opts, ojs_path):
         def t(field):
             return {lang: v for lang, v in ox.localized(j, field, opts.primary_lang).items()}
 
         lines = [f"# {j.title} — OJS sozlamalari", "",
                  "OJS: Administration → Hosted Journals → Create Journal, so'ng Settings → Journal.", "",
-                 f"- **Path (URL qismi):** `{j.slug}`",
+                 f"- **Path (URL qismi):** `{ojs_path}`" + (f" (eski slug: `{j.slug}`)" if ojs_path != j.slug else ""),
                  f"- **Asosiy til:** {opts.loc(opts.primary_lang)}; **qo'shimcha tillar:** "
                  + ", ".join(opts.loc(x.strip()) for x in (j.supported_languages or 'uz,ru,en').split(',') if x.strip()),
                  f"- **ISSN (print):** {j.issn or '—'}",
-                 f"- **eISSN (online):** {j.eissn or '—'}",
                  f"- **Nashriyot:** {j.publisher_name}",
                  f"- **Tahririyat emaili:** {j.editorial_email or '—'}",
                  f"- **Asosiy rang (Theme → baseColour):** `{j.theme_color}`",
@@ -243,7 +254,7 @@ class Command(BaseCommand):
                 f.write("<!-- {PUBLIC_FILES_URL} o'rniga OJS'ga yuklangan fayllar manzilini qo'ying -->\n"
                         + "\n".join(rows) + "\n")
 
-    def _write_import_sh(self, j, jdir, xml_files):
+    def _write_import_sh(self, j, jdir, xml_files, ojs_path):
         lines = [
             "#!/usr/bin/env bash",
             "# OJS ildiz papkasida emas, istalgan joydan ishga tushirish mumkin:",
@@ -251,7 +262,7 @@ class Command(BaseCommand):
             "set -euo pipefail",
             'OJS_DIR="${OJS_DIR:-/var/www/ojs}"',
             'ADMIN="${ADMIN:-admin}"',
-            f'JOURNAL_PATH="${{JOURNAL_PATH:-{j.slug}}}"',
+            f'JOURNAL_PATH="${{JOURNAL_PATH:-{ojs_path}}}"',
             'HERE="$(cd "$(dirname "$0")" && pwd)"',
             "",
         ]
