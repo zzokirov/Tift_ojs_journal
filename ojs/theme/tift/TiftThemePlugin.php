@@ -738,11 +738,15 @@ class TiftThemePlugin extends ThemePlugin
                     return true;
                 }
             }
-            $en = Locale::getBundle('en');
-            $v = $number === null ? $en->translateSingular($key, $params) : $en->translatePlural($key, $number, $params);
-            if ($v !== null) {
-                $value = $v;
-                return true;
+            // Inglizcha to'plam keshi plaginlar (masalan Default mavzu) yuklanmasidan oldin
+            // tuzilgan bo'lishi mumkin; topilmasa, yangidan (keshsiz) tuzilgan to'plamdan qidiramiz.
+            static $freshEn = null;
+            foreach ([Locale::getBundle('en'), $freshEn ??= Locale::getBundle('en', false)] as $en) {
+                $v = $number === null ? $en->translateSingular($key, $params) : $en->translatePlural($key, $number, $params);
+                if ($v !== null) {
+                    $value = $v;
+                    return true;
+                }
             }
         } catch (\Throwable $e) {
             error_log('TIFT theme (translate): ' . $e->getMessage());

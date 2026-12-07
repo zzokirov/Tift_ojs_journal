@@ -26,3 +26,70 @@ msgstr "Vergul bilan ajrating. Moliya bosh sahifasidagi harakatlanuvchi lentada 
 
 msgid "plugins.themes.tift.option.frequency.label"
 msgstr "Nashr davriyligi"
+
+msgid "user.login"
+msgstr "Kirish"
+
+msgid "user.usernameOrEmail"
+msgstr "Foydalanuvchi nomi yoki email"
+
+msgid "user.password"
+msgstr "Parol"
+
+msgid "user.login.forgotPassword"
+msgstr "Parolni unutdingizmi?"
+
+msgid "user.login.rememberUsernameAndPassword"
+msgstr "Tizimda qolish"
+
+msgid "user.login.registerNewAccount"
+msgstr "Ro'yxatdan o'tish"
+
+msgid "common.requiredField"
+msgstr "* bilan belgilangan maydonlar majburiy"
+
+msgid "common.homepageNavigationLabel"
+msgstr "Bosh sahifa"
+
+msgid "navigation.breadcrumbSeparator"
+msgstr "/"
+
+msgid "user.register"
+msgstr "Ro'yxatdan o'tish"
+
+msgid "user.profile"
+msgstr "Profil"
+
+msgid "user.givenName"
+msgstr "Ism"
+
+msgid "user.familyName"
+msgstr "Familiya"
+
+msgid "user.affiliation"
+msgstr "Tashkilot"
+
+msgid "common.country"
+msgstr "Mamlakat"
+
+msgid "user.email"
+msgstr "Email"
+
+msgid "user.username"
+msgstr "Foydalanuvchi nomi"
+
+msgid "user.repeatPassword"
+msgstr "Parolni takrorlang"
+
+msgid "user.logOut"
+msgstr "Chiqish"
+
+msgid "common.search"
+msgstr "Qidiruv"
+
+msgid "plugins.themes.default.prevSlide"
+msgstr "Oldingi"
+
+msgid "plugins.themes.default.nextSlide"
+msgstr "Keyingi"
+
