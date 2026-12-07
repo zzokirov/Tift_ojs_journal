@@ -11,6 +11,11 @@ class TiftStrings
 {
     protected const STRINGS = [
         'home' => ['Bosh sahifa', 'Главная', 'Home'],
+        'journals' => ['Jurnallar', 'Журналы', 'Journals'],
+        'forAuthors2' => ['Mualliflar uchun', 'Для авторов', 'For Authors'],
+        'about' => ['Biz haqimizda', 'О нас', 'About Us'],
+        'search' => ['Qidirish', 'Поиск', 'Search'],
+        'tiftJ' => ['TIFT Ilmiy Jurnallari', 'Научные журналы TIFT', 'TIFT Scientific Journals'],
         'archive' => ['Arxiv', 'Архив', 'Archive'],
         'board' => ["Tahririyat a'zolari", 'Редакционная коллегия', 'Editorial Board'],
         'docs' => ['Hujjatlar', 'Документы', 'Documents'],
@@ -150,6 +155,11 @@ class TiftStrings
     public static function nSections(string $lang, int $n): string
     {
         return self::pick($lang, "{$n} ta yo'nalish", $n . ' ' . self::ruPlural($n, 'направление', 'направления', 'направлений'), $n . ($n === 1 ? ' section' : ' sections'));
+    }
+
+    public static function portalCounts(string $lang, int $articles, int $issues): string
+    {
+        return self::pick($lang, "{$articles} maqola · {$issues} son", "{$articles} статей · {$issues} выпусков", "{$articles} articles · {$issues} issues");
     }
 
     public static function issueTitle(string $lang, $year, $num): string

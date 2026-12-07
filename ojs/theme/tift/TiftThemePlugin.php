@@ -32,6 +32,7 @@ class TiftThemePlugin extends ThemePlugin
         'frontend/pages/issueArchive.tpl',
         'frontend/pages/issue.tpl',
         'frontend/pages/article.tpl',
+        'frontend/pages/indexSite.tpl',
     ];
 
     public function init()
@@ -171,6 +172,9 @@ class TiftThemePlugin extends ThemePlugin
         $vars['tiftLangs'] = $langs;
 
         if (!$context) {
+            if ($template === 'frontend/pages/indexSite.tpl') {
+                $vars['tiftPortal'] = $this->portalData($request, $lang);
+            }
             $templateMgr->assign($vars);
             return;
         }
@@ -604,6 +608,102 @@ class TiftThemePlugin extends ThemePlugin
             'shareUrl' => $request->url(null, 'article', 'view', [$best]),
             'citeJson' => json_encode($cite, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
             'journalCover' => null,
+        ];
+    }
+
+    // ───────────────────────────── Portal (barcha jurnallar) ─────────────────────────────
+
+    protected function contextCover($request, $ctx): ?string
+    {
+        $thumb = $ctx->getLocalizedData('journalThumbnail');
+        if (is_array($thumb) && !empty($thumb['uploadName'])) {
+            return $request->getBaseUrl() . '/public/journals/' . $ctx->getId() . '/' . rawurlencode($thumb['uploadName']);
+        }
+        $latest = $this->sortedIssues($ctx->getId(), 1);
+        return $latest ? $latest[0]->getLocalizedCoverImageUrl() : null;
+    }
+
+    protected function contextVariant(int $contextId): string
+    {
+        return $this->getSetting($contextId, 'variant') === 'arch' ? 'arch' : 'finance';
+    }
+
+    protected function portalData($request, string $lang): array
+    {
+        $q = trim((string) ($_GET['q'] ?? ''));
+        $all = Application::getContextDAO()->getAll(true)->toArray();
+        $journals = [];
+        $titles = [];
+        $totalIssues = 0;
+        $totalArticles = 0;
+        foreach ($all as $ctx) {
+            $cid = $ctx->getId();
+            $issueCount = Repo::issue()->getCollector()->filterByContextIds([$cid])->filterByPublished(true)->getCount();
+            $articleCount = $this->publishedCount($cid);
+            $totalIssues += $issueCount;
+            $totalArticles += $articleCount;
+            $titles[$cid] = $ctx->getLocalizedName();
+            $desc = $this->plainText($ctx->getLocalizedData('description'));
+            $areas = (string) $this->getSetting($cid, 'researchAreas');
+            $issn = $ctx->getData('printIssn') ?: $ctx->getData('onlineIssn');
+            if ($q !== '') {
+                $hay = mb_strtolower(implode(' ', [$ctx->getLocalizedName(), $ctx->getData('acronym', null) ? implode(' ', (array) $ctx->getData('acronym')) : '', $issn, $desc, $areas]));
+                if (!str_contains($hay, mb_strtolower($q))) {
+                    continue;
+                }
+            }
+            $freq = (string) $this->getSetting($cid, 'frequency');
+            $journals[] = [
+                'title' => $ctx->getLocalizedName(),
+                'url' => $request->url($ctx->getPath(), 'index'),
+                'cover' => $this->contextCover($request, $ctx),
+                'description' => $this->truncateWords($desc, 60),
+                'issn' => $issn,
+                'frequency' => $freq !== '' ? TiftStrings::frequency($lang, $freq) : null,
+                'countsText' => TiftStrings::portalCounts($lang, $articleCount, $issueCount),
+            ];
+        }
+
+        $latest = [];
+        if ($q === '' && $all) {
+            try {
+                $subs = Repo::submission()->getCollector()
+                    ->filterByContextIds(array_keys($titles))
+                    ->filterByStatus([Submission::STATUS_PUBLISHED])
+                    ->orderBy(\PKP\submission\Collector::ORDERBY_DATE_PUBLISHED, \PKP\submission\Collector::ORDER_DIR_DESC)
+                    ->limit(6)
+                    ->getMany();
+                $paths = [];
+                foreach ($all as $ctx) {
+                    $paths[$ctx->getId()] = $ctx->getPath();
+                }
+                foreach ($subs as $sub) {
+                    $pub = $sub->getCurrentPublication();
+                    $cid = $sub->getData('contextId');
+                    $date = $pub->getData('datePublished');
+                    $latest[] = [
+                        'journal' => $titles[$cid] ?? '',
+                        'theme' => $this->contextVariant($cid),
+                        'date' => $date ? date('d.m.Y', strtotime($date)) : '',
+                        'title' => $this->plainText($pub->getLocalizedFullTitle(null, 'html')),
+                        'authors' => implode(', ', $this->authorNames($pub)),
+                        'url' => $request->url($paths[$cid] ?? null, 'article', 'view', [$sub->getBestId()]),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                error_log('TIFT theme (portal): ' . $e->getMessage());
+            }
+        }
+
+        $n = count($journals);
+        return [
+            'q' => $q,
+            'journals' => $journals,
+            'chips' => array_slice($journals, 0, 4),
+            'gridClass' => $n === 1 ? 'max-w-3xl' : ($n === 2 ? 'md:grid-cols-2' : ($n === 4 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-2 lg:grid-cols-3')),
+            'latest' => $latest,
+            'stats' => ['journals' => count($all), 'issues' => $totalIssues, 'articles' => $totalArticles],
+            'searchUrl' => $request->url('index', 'index'),
         ];
     }
 }
