@@ -31,6 +31,9 @@ h1, h2, h3, .page_title,
 .obj_article_details .page_title { font-family: @a-serif; color: @a-ink; }
 
 .pkp_structure_head { background: rgba(246,243,238,.96); border-bottom-color: @a-line; }
+@media (min-width: 992px) {
+	.pkp_site_nav_menu { background: @a-paper !important; }
+}
 .pkp_site_name .is_text { color: @a-ink !important; &:before { border-color: @a-line; } }
 .pkp_navigation_primary {
 	> li > a { color: #3a362f; &:hover, &:focus { background: @a-paper-2; color: @a-ink; } }
@@ -64,7 +67,7 @@ h1, h2, h3, .page_title,
 	border-bottom: 1px solid @a-line;
 }
 .tift-hero__kicker { color: @a-accent; }
-.tift-hero__title {
+.pkp_structure_main .tift-hero .tift-hero__title {
 	font-family: @a-serif;
 	font-size: 3rem;
 	font-weight: 700;
