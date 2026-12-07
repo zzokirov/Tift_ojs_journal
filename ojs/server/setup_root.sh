@@ -22,8 +22,7 @@ PHPV=8.3
 # Boshqa apt jarayoni (masalan, avtomatik yangilanish) tugashini kutamiz
 wait_apt() {
     local n=0
-    while pgrep -x apt-get >/dev/null || pgrep -x apt >/dev/null || pgrep -x dpkg >/dev/null \
-          || pgrep -f unattended-upgr >/dev/null; do
+    while pgrep -x apt-get >/dev/null || pgrep -x apt >/dev/null || pgrep -x dpkg >/dev/null; do
         [ $n -eq 0 ] && echo "Boshqa apt jarayoni ishlayapti, tugashini kutyapman..."
         n=$((n+1)); [ $n -gt 120 ] && { echo "apt 10 daqiqadan beri band. Keyinroq qayta urinib ko'ring."; exit 1; }
         sleep 5
