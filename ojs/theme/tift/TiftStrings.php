@@ -225,4 +225,30 @@ class TiftStrings
         }
         return $value;
     }
+
+    /** O'zbek kirill yozuvini lotinga o'girish (rasmiy imlo qoidalari asosida, soddalashtirilgan) */
+    public static function cyrToLat(string $text): string
+    {
+        static $cache = [];
+        if (isset($cache[$text])) {
+            return $cache[$text];
+        }
+        $map = [
+            'ў' => "o'", 'Ў' => "O'", 'ғ' => "g'", 'Ғ' => "G'", 'қ' => 'q', 'Қ' => 'Q', 'ҳ' => 'h', 'Ҳ' => 'H',
+            'ё' => 'yo', 'Ё' => 'Yo', 'ю' => 'yu', 'Ю' => 'Yu', 'я' => 'ya', 'Я' => 'Ya', 'ч' => 'ch', 'Ч' => 'Ch',
+            'ш' => 'sh', 'Ш' => 'Sh', 'щ' => 'sh', 'Щ' => 'Sh', 'ж' => 'j', 'Ж' => 'J', 'ц' => 's', 'Ц' => 'S',
+            'а' => 'a', 'А' => 'A', 'б' => 'b', 'Б' => 'B', 'в' => 'v', 'В' => 'V', 'г' => 'g', 'Г' => 'G',
+            'д' => 'd', 'Д' => 'D', 'з' => 'z', 'З' => 'Z', 'и' => 'i', 'И' => 'I', 'й' => 'y', 'Й' => 'Y',
+            'к' => 'k', 'К' => 'K', 'л' => 'l', 'Л' => 'L', 'м' => 'm', 'М' => 'M', 'н' => 'n', 'Н' => 'N',
+            'о' => 'o', 'О' => 'O', 'п' => 'p', 'П' => 'P', 'р' => 'r', 'Р' => 'R', 'с' => 's', 'С' => 'S',
+            'т' => 't', 'Т' => 'T', 'у' => 'u', 'У' => 'U', 'ф' => 'f', 'Ф' => 'F', 'х' => 'x', 'Х' => 'X',
+            'ъ' => "'", 'Ъ' => "'", 'ь' => '', 'Ь' => '', 'э' => 'e', 'Э' => 'E', 'ы' => 'i', 'Ы' => 'I',
+        ];
+        // "е" so'z boshida va unlidan keyin "ye", aks holda "e"
+        $out = preg_replace_callback('/(^|[\s\p{P}аеёиоуўэюяъьАЕЁИОУЎЭЮЯЪЬ])([еЕ])/u', function ($m) {
+            return $m[1] . ($m[2] === 'Е' ? 'Ye' : 'ye');
+        }, $text);
+        $out = strtr($out, $map + ['е' => 'e', 'Е' => 'E']);
+        return $cache[$text] = $out;
+    }
 }

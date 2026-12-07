@@ -63,6 +63,7 @@ class TiftThemePlugin extends ThemePlugin
         $this->addStyle('tift-fa', 'assets/css/fontawesome.min.css');
 
         Hook::add('TemplateManager::display', [$this, 'setupTemplateData']);
+        Hook::add('Locale::translate', [$this, 'translateFallback']);
 
         $this->defaultToUzbek();
     }
@@ -707,5 +708,47 @@ class TiftThemePlugin extends ThemePlugin
             'stats' => ['journals' => count($all), 'issues' => $totalIssues, 'articles' => $totalArticles],
             'searchUrl' => $request->url('index', 'index'),
         ];
+    }
+
+    // ───────────────────────────── Tarjima zaxirasi ─────────────────────────────
+
+    /**
+     * OJS'da uz_Latn tarjimalari deyarli yo'q, shuning uchun interfeysda "##user.login##"
+     * kabi kalitlar chiqadi. Topilmagan kalit uchun: avval OJS'ning o'zbekcha (kirill, "uz")
+     * tarjimasi lotinga o'girib olinadi, u ham bo'lmasa inglizcha matn ko'rsatiladi.
+     */
+    public function translateFallback($hookName, $args)
+    {
+        $value = &$args[0];
+        [, $key, $params, $number, $locale] = $args;
+        if ($value !== null || $locale === 'en') {
+            return false;
+        }
+        static $busy = false;
+        if ($busy) {
+            return false;
+        }
+        $busy = true;
+        try {
+            if ($locale === 'uz_Latn') {
+                $uz = Locale::getBundle('uz');
+                $v = $number === null ? $uz->translateSingular($key, $params) : $uz->translatePlural($key, $number, $params);
+                if ($v !== null && $v !== '') {
+                    $value = TiftStrings::cyrToLat($v);
+                    return true;
+                }
+            }
+            $en = Locale::getBundle('en');
+            $v = $number === null ? $en->translateSingular($key, $params) : $en->translatePlural($key, $number, $params);
+            if ($v !== null) {
+                $value = $v;
+                return true;
+            }
+        } catch (\Throwable $e) {
+            error_log('TIFT theme (translate): ' . $e->getMessage());
+        } finally {
+            $busy = false;
+        }
+        return false;
     }
 }
