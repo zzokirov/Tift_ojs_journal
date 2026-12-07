@@ -1,25 +1,41 @@
 <?php
 
 /**
- * TIFT ilmiy jurnallari uchun OJS 3.5 mavzusi (Default theme'ning "child" mavzusi).
+ * TIFT ilmiy jurnallari uchun OJS 3.5 mavzusi.
  *
- * O'rnatish: papkani OJS'ning plugins/themes/tift ga ko'chiring, so'ng
- * Settings → Website → Appearance → Theme: "TIFT Journals".
- * "Ko'rinish" sozlamasida jurnal uslubini tanlang: Moliya yoki Arxitektura.
+ * journal.tift.uz (Django) saytining ko'rinishini 1:1 takrorlaydi: o'sha
+ * Tailwind sozlamalari, shriftlar, Font Awesome va HTML belgilash
+ * (templates/frontend/...). Ma'lumotlar OJS'dan olinadi va shablonlarga
+ * tayyor massivlar ko'rinishida beriladi (setupTemplateData).
+ *
+ * Default mavzu "ota" mavzu bo'lib qoladi: biz qayta yozmagan sahifalar
+ * (kirish, ro'yxatdan o'tish, qidiruv, "Jurnal haqida" va h.k.) uning
+ * uslublari bilan, lekin bizning header/footer ichida ko'rsatiladi.
  */
 
 namespace APP\plugins\themes\tift;
 
+use APP\core\Application;
 use APP\facades\Repo;
 use APP\submission\Submission;
+use Illuminate\Support\Facades\DB;
+use PKP\db\DAORegistry;
+use PKP\facades\Locale;
 use PKP\plugins\Hook;
 use PKP\plugins\ThemePlugin;
 
 class TiftThemePlugin extends ThemePlugin
 {
+    /** Bizning to'liq qayta yozilgan sahifalarimiz (eski sayt markup'i bilan) */
+    public const CUSTOM_TEMPLATES = [
+        'frontend/pages/indexJournal.tpl',
+        'frontend/pages/issueArchive.tpl',
+        'frontend/pages/issue.tpl',
+        'frontend/pages/article.tpl',
+    ];
+
     public function init()
     {
-        // Barcha shablonlar va sozlamalar Default mavzudan meros olinadi
         $this->setParent('defaultthemeplugin');
 
         $this->addOption('variant', 'FieldOptions', [
@@ -31,46 +47,52 @@ class TiftThemePlugin extends ThemePlugin
             ],
             'default' => 'finance',
         ]);
+        $this->addOption('researchAreas', 'FieldText', [
+            'label' => __('plugins.themes.tift.option.researchAreas.label'),
+            'description' => __('plugins.themes.tift.option.researchAreas.description'),
+            'default' => '',
+        ]);
+        $this->addOption('frequency', 'FieldText', [
+            'label' => __('plugins.themes.tift.option.frequency.label'),
+            'default' => 'Yiliga 4 marta',
+        ]);
 
-        $variant = $this->getOption('variant') === 'arch' ? 'arch' : 'finance';
+        // Eski saytdagi shriftlar va Font Awesome 6 (Tailwind runtime header.tpl'da yuklanadi)
+        $this->addStyle('tift-fonts', 'assets/css/fonts.css');
+        $this->addStyle('tift-fa', 'assets/css/fontawesome.min.css');
 
-        $this->modifyStyle('stylesheet', ['addLessVariables' => join("\n", [
-            '@font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
-            '@font-heading: @font;',
-        ])]);
+        Hook::add('TemplateManager::display', [$this, 'setupTemplateData']);
 
-        $this->addStyle('tift-fonts', 'styles/fonts.css');
-        $this->addStyle('tift', 'styles/tift.less');
-        if ($variant === 'arch') {
-            $this->addStyle('tift-arch', 'styles/arch.less');
-        }
-
-        // Bosh sahifa tepasidagi "hero" blok (eski saytdagi kabi)
-        Hook::add('Templates::Index::journal', [$this, 'addHero']);
+        $this->defaultToUzbek();
     }
 
-    public function addHero($hookName, $args)
+    /**
+     * Eski saytda birinchi kirishda til o'zbekcha edi. OJS esa brauzer tiliga
+     * qaraydi; shuning uchun foydalanuvchi tilni o'zi tanlamagan bo'lsa,
+     * birinchi tashrifda uz_Latn o'rnatiladi (keyin tanlovi saqlanadi).
+     */
+    protected function defaultToUzbek(): void
     {
-        $smarty = $args[1];
-        $output = &$args[2];
-        $context = \APP\core\Application::get()->getRequest()->getContext();
-        if (!$context) {
-            return false;
+        try {
+            if (PHP_SAPI === 'cli' || isset($_COOKIE['tift_lang_init'])) {
+                return;
+            }
+            $request = Application::get()->getRequest();
+            $context = $request->getContext();
+            if (!$context || !in_array('uz_Latn', (array) $context->getSupportedLocales())) {
+                return;
+            }
+            setcookie('tift_lang_init', '1', ['expires' => time() + 31536000, 'path' => '/', 'samesite' => 'Lax']);
+            $_COOKIE['tift_lang_init'] = '1';
+            if (isset($_COOKIE['currentLocale'])) {
+                return; // foydalanuvchi allaqachon tanlagan
+            }
+            $request->getSession()->put('currentLocale', 'uz_Latn');
+            $request->setCookieVar('currentLocale', 'uz_Latn');
+            Locale::setLocale('uz_Latn');
+        } catch (\Throwable $e) {
+            error_log('TIFT theme: ' . $e->getMessage());
         }
-        $contextId = $context->getId();
-        $issues = Repo::issue()->getCollector()->filterByContextIds([$contextId])->filterByPublished(true)->getCount();
-        $articles = Repo::submission()->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([Submission::STATUS_PUBLISHED])
-            ->getCount();
-        $smarty->assign([
-            'tiftVariant' => $this->getOption('variant') === 'arch' ? 'arch' : 'finance',
-            'tiftIssueCount' => $issues,
-            'tiftArticleCount' => $articles,
-            'tiftIssn' => $context->getData('printIssn') ?: $context->getData('onlineIssn'),
-        ]);
-        $output .= $smarty->fetch($this->getTemplateResource('tiftHero.tpl'));
-        return false;
     }
 
     public function getDisplayName()
@@ -81,5 +103,500 @@ class TiftThemePlugin extends ThemePlugin
     public function getDescription()
     {
         return __('plugins.themes.tift.description');
+    }
+
+    // ───────────────────────────── Shablon ma'lumotlari ─────────────────────────────
+
+    public function setupTemplateData($hookName, $args)
+    {
+        $templateMgr = $args[0];
+        $template = (string) $args[1];
+        if (!str_starts_with($template, 'frontend/')) {
+            return false;
+        }
+        try {
+            $this->assignCommon($templateMgr, $template);
+        } catch (\Throwable $e) {
+            error_log('TIFT theme: ' . $e);
+        }
+        return false;
+    }
+
+    protected function lang(): string
+    {
+        $locale = Locale::getLocale();
+        if (str_starts_with($locale, 'ru')) {
+            return 'ru';
+        }
+        if (str_starts_with($locale, 'en')) {
+            return 'en';
+        }
+        return 'uz';
+    }
+
+    protected function assignCommon($templateMgr, string $template): void
+    {
+        $request = Application::get()->getRequest();
+        $context = $request->getContext();
+        $lang = $this->lang();
+        $t = TiftStrings::get($lang);
+
+        $vars = [
+            'tiftLang' => $lang,
+            't' => $t,
+            'tiftCustom' => in_array($template, self::CUSTOM_TEMPLATES),
+            'tiftAssets' => $request->getBaseUrl() . '/' . $this->getPluginPath() . '/assets',
+            'tiftPage' => $request->getRequestedPage() ?: 'index',
+            'tiftOp' => $request->getRequestedOp() ?: 'index',
+            'tiftYear' => date('Y'),
+            'tiftUser' => $request->getUser() ? true : false,
+        ];
+
+        // Til tugmalari (UZ / RU / EN)
+        $source = ($_SERVER['SERVER_NAME'] ?? '') . ($_SERVER['REQUEST_URI'] ?? '/');
+        $supported = $context ? (array) $context->getSupportedLocales() : (array) $request->getSite()->getSupportedLocales();
+        $langs = [];
+        foreach (['uz' => 'uz_Latn', 'ru' => 'ru', 'en' => 'en'] as $code => $loc) {
+            if (in_array($loc, $supported)) {
+                $langs[$code] = $request->url(null, 'user', 'setLocale', [$loc], ['source' => $source]);
+            }
+        }
+        $vars['tiftLangs'] = $langs;
+
+        if (!$context) {
+            $templateMgr->assign($vars);
+            return;
+        }
+
+        $variant = $this->getOption('variant') === 'arch' ? 'arch' : 'finance';
+        $cid = $context->getId();
+        $vars += [
+            'tiftVariant' => $variant,
+            'tiftJournalTitle' => $context->getLocalizedName(),
+            'tiftIssn' => $context->getData('printIssn') ?: $context->getData('onlineIssn'),
+            'tiftIsMoliya' => str_contains($context->getPath(), 'moliya'),
+            'tiftUrls' => [
+                'home' => $request->url(null, 'index'),
+                'archive' => $request->url(null, 'issue', 'archive'),
+                'board' => $request->url(null, 'about', 'editorialMasthead'),
+                'docs' => $request->url(null, 'about', 'submissions'),
+                'conf' => $request->url(null, 'announcement'),
+                'submit' => $request->url(null, 'submission'),
+                'login' => $request->url(null, 'login'),
+                'logout' => $request->url(null, 'login', 'signOut'),
+                'dashboard' => $request->url(null, 'submissions'),
+                'portal' => $request->url('index', 'index'),
+            ],
+            'tiftJournals' => $this->journalList($request, $cid),
+        ];
+
+        switch ($template) {
+            case 'frontend/pages/indexJournal.tpl':
+                $vars['tiftHome'] = $this->homeData($request, $context, $templateMgr, $lang, $t);
+                break;
+            case 'frontend/pages/issueArchive.tpl':
+                $vars['tiftArchive'] = $this->archiveData($request, $context, $lang);
+                break;
+            case 'frontend/pages/issue.tpl':
+                $issue = $templateMgr->getTemplateVars('issue');
+                if ($issue) {
+                    $vars['tiftIssue'] = $this->issueData($request, $context, $issue, $lang, true);
+                }
+                break;
+            case 'frontend/pages/article.tpl':
+                $vars['tiftArticle'] = $this->articleData($request, $context, $templateMgr, $lang);
+                break;
+        }
+
+        $templateMgr->assign($vars);
+    }
+
+    // ───────────────────────────── Yordamchilar ─────────────────────────────
+
+    protected function journalList($request, int $currentId): array
+    {
+        $list = [];
+        $contexts = Application::getContextDAO()->getAll(true)->toArray();
+        foreach ($contexts as $ctx) {
+            $cover = null;
+            $thumb = $ctx->getLocalizedData('journalThumbnail');
+            if (is_array($thumb) && !empty($thumb['uploadName'])) {
+                $cover = $request->getBaseUrl() . '/public/journals/' . $ctx->getId() . '/' . rawurlencode($thumb['uploadName']);
+            } else {
+                $latest = $this->sortedIssues($ctx->getId(), 1);
+                $cover = $latest ? $latest[0]->getLocalizedCoverImageUrl() : null;
+            }
+            $list[] = [
+                'title' => $ctx->getLocalizedName(),
+                'url' => $request->url($ctx->getPath(), 'index'),
+                'issn' => $ctx->getData('printIssn') ?: $ctx->getData('onlineIssn'),
+                'cover' => $cover,
+                'current' => $ctx->getId() === $currentId,
+            ];
+        }
+        return $list;
+    }
+
+    /** Nashr etilgan sonlar: yil va raqam bo'yicha kamayish tartibida (eski saytdagidek) */
+    protected function sortedIssues(int $contextId, ?int $limit = null): array
+    {
+        $issues = Repo::issue()->getCollector()
+            ->filterByContextIds([$contextId])
+            ->filterByPublished(true)
+            ->getMany()
+            ->toArray();
+        usort($issues, function ($a, $b) {
+            return [(int) $b->getYear(), (int) $b->getVolume(), (int) $b->getNumber(), $b->getId()]
+                <=> [(int) $a->getYear(), (int) $a->getVolume(), (int) $a->getNumber(), $a->getId()];
+        });
+        return $limit ? array_slice($issues, 0, $limit) : array_values($issues);
+    }
+
+    protected function publishedCount(int $contextId, ?int $issueId = null): int
+    {
+        $c = Repo::submission()->getCollector()
+            ->filterByContextIds([$contextId])
+            ->filterByStatus([Submission::STATUS_PUBLISHED]);
+        if ($issueId) {
+            $c->filterByIssueIds([$issueId]);
+        }
+        return $c->getCount();
+    }
+
+    protected function issueGalleyUrl($request, $issue): ?string
+    {
+        $galleys = DAORegistry::getDAO('IssueGalleyDAO')->getByIssueId($issue->getId());
+        foreach ((array) $galleys as $galley) {
+            return $request->url(null, 'issue', 'download', [$issue->getBestIssueId(), $galley->getBestGalleyId()]);
+        }
+        return null;
+    }
+
+    protected function pagesOf(?string $pages): array
+    {
+        $pages = trim((string) $pages);
+        if ($pages === '') {
+            return [null, null];
+        }
+        $parts = preg_split('/\s*[-–—]\s*/u', $pages);
+        return [$parts[0] ?? null, $parts[1] ?? null];
+    }
+
+    protected function plainText(?string $html): string
+    {
+        $text = html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return trim(preg_replace('/\s+/u', ' ', $text));
+    }
+
+    protected function truncateWords(string $text, int $words): string
+    {
+        $parts = preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        if (count($parts) <= $words) {
+            return $text;
+        }
+        return implode(' ', array_slice($parts, 0, $words)) . ' …';
+    }
+
+    protected function issueSummary($request, $context, $issue, string $lang): array
+    {
+        $year = $issue->getYear();
+        $vol = $issue->getVolume();
+        $num = $issue->getNumber();
+        $date = $issue->getDatePublished();
+        $count = $this->publishedCount($context->getId(), $issue->getId());
+        return [
+            'id' => $issue->getId(),
+            'url' => $request->url(null, 'issue', 'view', [$issue->getBestIssueId()]),
+            'cover' => $issue->getLocalizedCoverImageUrl(),
+            'year' => $year,
+            'volume' => $vol,
+            'number' => $num,
+            'number02' => is_numeric($num) ? sprintf('%02d', (int) $num) : $num,
+            'title' => $issue->getLocalizedTitle(),
+            'date' => $date ? date('d.m.Y', strtotime($date)) : '',
+            'articleCount' => $count,
+            'articleCountText' => TiftStrings::nArticles($lang, $count),
+            'issueTitle' => TiftStrings::issueTitle($lang, $year, $num),
+            'volIssue' => TiftStrings::volIssue($lang, $vol, $num),
+            'volIssueYear' => TiftStrings::volIssue($lang, $vol, $num) . ', ' . $year,
+            'latestLine' => TiftStrings::latestLine($lang, $year, $vol, $num),
+            'archLine' => TiftStrings::archLine($lang, $vol, $num),
+            'volYear' => TiftStrings::volYear($lang, $vol, $year),
+            'volOnly' => TiftStrings::volOnly($lang, $vol),
+            'fullIssueOf' => TiftStrings::fullIssueOf($lang, $year, $num),
+            'pdfUrl' => $this->issueGalleyUrl($request, $issue),
+        ];
+    }
+
+    /** Son ma'lumoti + bo'limlar bo'yicha guruhlangan maqolalar */
+    protected function issueData($request, $context, $issue, string $lang, bool $withGroups): array
+    {
+        $data = $this->issueSummary($request, $context, $issue, $lang);
+        if (!$withGroups) {
+            return $data;
+        }
+        $submissions = Repo::submission()->getCollector()
+            ->filterByContextIds([$context->getId()])
+            ->filterByIssueIds([$issue->getId()])
+            ->filterByStatus([Submission::STATUS_PUBLISHED])
+            ->orderBy(\APP\submission\Collector::ORDERBY_SEQUENCE, \APP\submission\Collector::ORDER_DIR_ASC)
+            ->getMany();
+
+        $groups = [];
+        foreach (Repo::section()->getByIssueId($issue->getId()) as $section) {
+            $groups[$section->getId()] = [
+                'title' => $section->getLocalizedTitle(),
+                'articles' => [],
+            ];
+        }
+        foreach ($submissions as $submission) {
+            $pub = $submission->getCurrentPublication();
+            $sid = $pub->getData('sectionId');
+            if (!isset($groups[$sid])) {
+                $groups[$sid] = ['title' => null, 'articles' => []];
+            }
+            $groups[$sid]['articles'][] = $this->articleRow($request, $submission, $pub, $lang);
+        }
+        $groups = array_values(array_filter($groups, fn ($g) => count($g['articles']) > 0));
+        foreach ($groups as &$g) {
+            $g['countText'] = count($g['articles']) . ' ' . TiftStrings::get($lang)['papers'];
+        }
+        unset($g);
+        $data['groups'] = $groups;
+        $data['groupCountText'] = TiftStrings::nSections($lang, count($groups));
+        return $data;
+    }
+
+    protected function authorNames($pub): array
+    {
+        $names = [];
+        foreach ($pub->getData('authors') ?? [] as $author) {
+            $names[] = trim($author->getFullName(false));
+        }
+        return array_values(array_filter($names));
+    }
+
+    protected function pdfGalley($pub)
+    {
+        $first = null;
+        foreach ($pub->getData('galleys') ?? [] as $galley) {
+            if ($galley->getData('urlRemote')) {
+                continue;
+            }
+            if ($galley->isPdfGalley()) {
+                return $galley;
+            }
+            $first ??= $galley;
+        }
+        return $first;
+    }
+
+    protected function articleRow($request, $submission, $pub, string $lang): array
+    {
+        $best = $submission->getBestId();
+        [$start, $end] = $this->pagesOf($pub->getData('pages'));
+        $galley = $this->pdfGalley($pub);
+        return [
+            'title' => $this->plainText($pub->getLocalizedFullTitle(null, 'html')),
+            'url' => $request->url(null, 'article', 'view', [$best]),
+            'authors' => implode(', ', $this->authorNames($pub)),
+            'start' => $start,
+            'end' => $end,
+            'pdfUrl' => $galley ? $request->url(null, 'article', 'download', [$best, $galley->getBestGalleyId()]) : null,
+            'betlar' => $start && $end ? TiftStrings::betlar($lang, $start, $end) : null,
+        ];
+    }
+
+    protected function metricSum(int $contextId, ?int $submissionId, int $assocType, ?string $since = null): int
+    {
+        try {
+            $q = DB::table('metrics_submission')->where('context_id', $contextId)->where('assoc_type', $assocType);
+            if ($submissionId) {
+                $q->where('submission_id', $submissionId);
+            }
+            if ($since) {
+                $q->where('date', '>=', $since);
+            }
+            return (int) $q->sum('metric');
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    protected function homeData($request, $context, $templateMgr, string $lang, array $t): array
+    {
+        $cid = $context->getId();
+        $issues = $this->sortedIssues($cid);
+        $current = $templateMgr->getTemplateVars('issue');
+
+        $latest = null;
+        if ($current) {
+            $latest = $this->issueData($request, $context, $current, $lang, true);
+        } elseif ($issues) {
+            $latest = $this->issueData($request, $context, $issues[0], $lang, true);
+        }
+
+        $recent = [];
+        foreach (array_slice($issues, 0, 5) as $issue) {
+            $recent[] = $this->issueSummary($request, $context, $issue, $lang);
+        }
+
+        // Ko'rsatkichlar: maqola sahifasi ko'rishlari va so'nggi 7 kun
+        $views = $this->metricSum($cid, null, Application::ASSOC_TYPE_SUBMISSION);
+        $downloads = $this->metricSum($cid, null, Application::ASSOC_TYPE_SUBMISSION_FILE);
+        $week = [];
+        try {
+            $rows = DB::table('metrics_submission')
+                ->where('context_id', $cid)
+                ->where('assoc_type', Application::ASSOC_TYPE_SUBMISSION)
+                ->where('date', '>=', date('Y-m-d', strtotime('-6 days')))
+                ->groupBy('date')
+                ->select('date', DB::raw('SUM(metric) AS total'))
+                ->pluck('total', 'date')
+                ->toArray();
+            for ($i = 6; $i >= 0; $i--) {
+                $d = date('Y-m-d', strtotime("-{$i} days"));
+                $week[] = ['label' => date('d.m', strtotime($d)), 'value' => (int) ($rows[$d] ?? 0)];
+            }
+        } catch (\Throwable $e) {
+            $week = [];
+        }
+
+        $areas = array_values(array_filter(array_map('trim', explode(',', (string) $this->getOption('researchAreas')))));
+
+        $thumb = $context->getLocalizedData('journalThumbnail');
+        $journalCover = (is_array($thumb) && !empty($thumb['uploadName']))
+            ? $request->getBaseUrl() . '/public/journals/' . $cid . '/' . rawurlencode($thumb['uploadName'])
+            : ($issues ? $issues[0]->getLocalizedCoverImageUrl() : null);
+
+        return [
+            'description' => $this->truncateWords($this->plainText($context->getLocalizedData('description')), 40),
+            'totalArticles' => $this->publishedCount($cid),
+            'issueCount' => count($issues),
+            'views' => $views,
+            'downloads' => $downloads,
+            'week' => $week,
+            'weekValues' => implode(',', array_column($week, 'value')),
+            'weekLabels' => implode(',', array_column($week, 'label')),
+            'latest' => $latest,
+            'recent' => $recent,
+            'areas' => $areas,
+            'frequency' => TiftStrings::frequency($lang, (string) $this->getOption('frequency')),
+            'journalCover' => $journalCover,
+            'staff' => $this->mastheadStaff($context, 6),
+        ];
+    }
+
+    protected function mastheadStaff($context, int $limit): array
+    {
+        $staff = [];
+        try {
+            $roles = Repo::userGroup()->getSortedMastheadUserGroups($context);
+            $ids = Repo::userGroup()->getMastheadUserIdsByRoleIds($roles->all(), $context->getId());
+            foreach ($roles as $groupId => $group) {
+                foreach ($ids[$groupId] ?? [] as $userId) {
+                    $user = Repo::user()->get($userId, true);
+                    if (!$user) {
+                        continue;
+                    }
+                    $name = $user->getFullName();
+                    $staff[] = [
+                        'name' => $name,
+                        'initial' => mb_substr($name, 0, 1),
+                        'position' => $group->getLocalizedData('name'),
+                        'photo' => null,
+                    ];
+                    if (count($staff) >= $limit) {
+                        return $staff;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('TIFT theme (masthead): ' . $e->getMessage());
+        }
+        return $staff;
+    }
+
+    protected function archiveData($request, $context, string $lang): array
+    {
+        $items = [];
+        $prevYear = null;
+        foreach ($this->sortedIssues($context->getId()) as $issue) {
+            $row = $this->issueSummary($request, $context, $issue, $lang);
+            $row['newYear'] = $row['year'] !== $prevYear;
+            $prevYear = $row['year'];
+            $items[] = $row;
+        }
+        return [
+            'issues' => $items,
+            'countText' => TiftStrings::nIssues($lang, count($items)),
+            'countAvailText' => TiftStrings::nIssuesAvail($lang, count($items)),
+        ];
+    }
+
+    protected function articleData($request, $context, $templateMgr, string $lang): array
+    {
+        $article = $templateMgr->getTemplateVars('article');
+        $pub = $templateMgr->getTemplateVars('publication') ?: $article->getCurrentPublication();
+        $issue = $templateMgr->getTemplateVars('issue');
+        $section = $templateMgr->getTemplateVars('section');
+        $best = $article->getBestId();
+
+        $names = $this->authorNames($pub);
+        $institutions = [];
+        foreach ($pub->getData('authors') ?? [] as $author) {
+            $aff = trim((string) $author->getLocalizedAffiliationNamesAsString(null, ', '));
+            if ($aff !== '' && !in_array($aff, $institutions)) {
+                $institutions[] = $aff;
+            }
+        }
+
+        $keywords = [];
+        foreach ((array) $pub->getLocalizedData('keywords') as $kw) {
+            $keywords[] = is_array($kw) ? ($kw['name'] ?? '') : (string) $kw;
+        }
+        $keywords = array_values(array_filter(array_map('trim', $keywords)));
+
+        [$start, $end] = $this->pagesOf($pub->getData('pages'));
+        $galley = $this->pdfGalley($pub);
+        $published = $pub->getData('datePublished');
+        $title = $this->plainText($pub->getLocalizedFullTitle(null, 'html'));
+        $authorString = implode(', ', $names);
+
+        $issueInfo = $issue ? $this->issueSummary($request, $context, $issue, $lang) : null;
+
+        $cite = [
+            'authors' => $authorString,
+            'title' => $title,
+            'journal' => $context->getLocalizedName(),
+            'year' => $published ? date('Y', strtotime($published)) : ($issue ? (string) $issue->getYear() : date('Y')),
+            'volume' => $issue ? (string) $issue->getVolume() : '1',
+            'number' => $issue ? (string) $issue->getNumber() : '1',
+            'pages' => $start && $end ? "{$start}-{$end}" : '',
+            'pk' => (string) $article->getId(),
+        ];
+
+        return [
+            'title' => $title,
+            'isUpper' => $title === mb_strtoupper($title),
+            'authors' => $authorString,
+            'institution' => implode('; ', $institutions),
+            'initial' => $authorString !== '' ? mb_substr($authorString, 0, 1) : 'M',
+            'abstract' => $pub->getLocalizedData('abstract'),
+            'keywords' => $keywords,
+            'section' => $section ? $section->getLocalizedTitle() : null,
+            'issue' => $issueInfo,
+            'start' => $start,
+            'end' => $end,
+            'pagesS' => $start && $end ? TiftStrings::pagesS($lang, $start, $end) : null,
+            'published' => $published ? date('d.m.Y', strtotime($published)) : null,
+            'pdfUrl' => $galley ? $request->url(null, 'article', 'download', [$best, $galley->getBestGalleyId()]) : null,
+            'viewUrl' => $galley ? $request->url(null, 'article', 'view', [$best, $galley->getBestGalleyId()]) : null,
+            'views' => $this->metricSum($context->getId(), $article->getId(), Application::ASSOC_TYPE_SUBMISSION),
+            'downloads' => $this->metricSum($context->getId(), $article->getId(), Application::ASSOC_TYPE_SUBMISSION_FILE),
+            'shareUrl' => $request->url(null, 'article', 'view', [$best]),
+            'citeJson' => json_encode($cite, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
+            'journalCover' => null,
+        ];
     }
 }

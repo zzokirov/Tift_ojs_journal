@@ -7,31 +7,22 @@ msgid "plugins.themes.tift.name"
 msgstr "TIFT Journals"
 
 msgid "plugins.themes.tift.description"
-msgstr "Theme for TIFT scientific journals, based on the Default theme."
+msgstr "The journal.tift.uz design (Finance and Architecture styles)."
 
 msgid "plugins.themes.tift.option.variant.label"
 msgstr "Journal style"
 
 msgid "plugins.themes.tift.option.variant.finance"
-msgstr "Finance (dark navy, green)"
+msgstr "Finance (navy, green)"
 
 msgid "plugins.themes.tift.option.variant.arch"
-msgstr "Architecture (paper, terracotta)"
+msgstr "Architecture (beige, terracotta)"
 
-msgid "plugins.themes.tift.hero.kicker"
-msgstr "Scientific journal · Open access"
+msgid "plugins.themes.tift.option.researchAreas.label"
+msgstr "Research areas"
 
-msgid "plugins.themes.tift.hero.submit"
-msgstr "Submit article"
+msgid "plugins.themes.tift.option.researchAreas.description"
+msgstr "Comma separated. Shown in the ticker on the Finance home page."
 
-msgid "plugins.themes.tift.hero.current"
-msgstr "Current issue"
-
-msgid "plugins.themes.tift.hero.issues"
-msgstr "Issues"
-
-msgid "plugins.themes.tift.hero.articles"
-msgstr "Articles"
-
-msgid "plugins.themes.tift.hero.access"
-msgstr "Access"
+msgid "plugins.themes.tift.option.frequency.label"
+msgstr "Publication frequency"
