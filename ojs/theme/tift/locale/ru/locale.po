@@ -8,3 +8,30 @@ msgstr "Журналы TIFT"
 
 msgid "plugins.themes.tift.description"
 msgstr "Тема для научных журналов TIFT на основе темы по умолчанию."
+
+msgid "plugins.themes.tift.option.variant.label"
+msgstr "Стиль журнала"
+
+msgid "plugins.themes.tift.option.variant.finance"
+msgstr "Финансы (тёмно-синий, зелёный)"
+
+msgid "plugins.themes.tift.option.variant.arch"
+msgstr "Архитектура (бежевый, терракота)"
+
+msgid "plugins.themes.tift.hero.kicker"
+msgstr "Научный журнал · Открытый доступ"
+
+msgid "plugins.themes.tift.hero.submit"
+msgstr "Отправить статью"
+
+msgid "plugins.themes.tift.hero.current"
+msgstr "Текущий выпуск"
+
+msgid "plugins.themes.tift.hero.issues"
+msgstr "Выпуски"
+
+msgid "plugins.themes.tift.hero.articles"
+msgstr "Статьи"
+
+msgid "plugins.themes.tift.hero.access"
+msgstr "Доступ"

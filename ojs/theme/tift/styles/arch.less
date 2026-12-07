@@ -1,0 +1,147 @@
+// "Arxitektura" ko'rinishi (journal.tift.uz dagi arch mavzusi):
+// bej qog'oz foni va chizma to'ri, Playfair Display sarlavhalar, terrakota urg'u.
+// tift.less dan keyin yuklanadi va uning qoidalarini ustidan yozadi.
+
+@a-ink:     #1c1b19;
+@a-paper:   #f6f3ee;
+@a-paper-2: #ece6dc;
+@a-line:    #d9d2c5;
+@a-accent:  #b5532f;
+@a-accent-d:#9a4425;
+@a-muted:   #6b645a;
+@a-serif:   "Playfair Display", Georgia, "Times New Roman", serif;
+@a-mono:    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+body,
+.pkp_structure_page {
+	background-color: @a-paper;
+	color: @a-ink;
+}
+.pkp_structure_page {
+	background-image:
+		linear-gradient(rgba(28,27,25,.045) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(28,27,25,.045) 1px, transparent 1px);
+	background-size: 28px 28px;
+}
+a { color: @a-accent; }
+a:hover, a:focus { color: @a-accent-d; }
+
+h1, h2, h3, .page_title,
+.current_issue_title,
+.obj_article_details .page_title { font-family: @a-serif; color: @a-ink; }
+
+.pkp_structure_head { background: rgba(246,243,238,.96); border-bottom-color: @a-line; }
+.pkp_site_name .is_text { color: @a-ink !important; &:before { border-color: @a-line; } }
+.pkp_navigation_primary {
+	> li > a { color: #3a362f; &:hover, &:focus { background: @a-paper-2; color: @a-ink; } }
+	> li.current > a,
+	> li > a[aria-current="page"] { background: @a-ink; color: #fff; }
+}
+
+// Tugmalar: terrakota, burchaklari kamroq yumaloq
+.tift-btn, .cmp_button, .pkp_button, .cmp_form .buttons button, .block_make_submission a { border-radius: 4px; }
+.tift-btn--primary,
+.cmp_form .buttons button[type="submit"],
+.block_make_submission a {
+	background: @a-accent;
+	border-color: @a-accent;
+	&:hover { background: @a-accent-d; }
+}
+.tift-btn--ghost {
+	color: @a-ink !important;
+	background: #fff;
+	border: 1px solid @a-line;
+	&:hover { border-color: @a-ink; }
+}
+
+// Hero: och fon, chizma to'ri, serif sarlavha, ostida terrakota chiziq
+.tift-hero {
+	color: @a-ink;
+	background-color: transparent;
+	background-image: none;
+	border-radius: 0;
+	padding: 1.5rem 0 2rem;
+	border-bottom: 1px solid @a-line;
+}
+.tift-hero__kicker { color: @a-accent; }
+.tift-hero__title {
+	font-family: @a-serif;
+	font-size: 3rem;
+	font-weight: 700;
+	color: @a-ink;
+	background: none;
+	-webkit-text-fill-color: @a-ink;
+	padding-bottom: 1rem;
+	border-bottom: 2px solid @a-accent;
+	display: inline-block;
+}
+.tift-hero__lead { color: @a-muted; }
+.tift-hero__stats {
+	background: #fff;
+	border: 1px solid @a-line;
+	border-radius: 0;
+	grid-template-columns: repeat(2, 1fr);
+}
+.tift-stat {
+	background: transparent;
+	border: 0;
+	border-left: 1px solid @a-line;
+	border-radius: 0;
+	padding: .5rem 1rem;
+}
+.tift-stat__label { color: @a-muted; font-family: @a-mono; }
+.tift-stat__value { color: @a-ink; font-size: 1.05rem; }
+
+// Joriy son
+.page_index_journal .current_issue > h2 { color: @a-accent; }
+.obj_issue_toc {
+	.heading {
+		background: #fff;
+		color: @a-ink;
+		border: 1px solid @a-line;
+		border-radius: 0;
+		.description, .published { color: @a-ink; }
+		.published .label { color: @a-muted; }
+		a { color: @a-accent; }
+	}
+	.sections .section {
+		> h2, > h3, > h4 {
+			background: transparent;
+			border-left: 0;
+			border-top: 2px solid @a-ink;
+			border-radius: 0;
+			padding: .6rem 0;
+			font-family: @a-mono;
+			font-size: .72rem;
+			letter-spacing: .14em;
+			text-transform: uppercase;
+			color: @a-muted;
+			&:before { display: none; }
+		}
+	}
+}
+.obj_article_summary {
+	border-bottom-color: @a-line;
+	.title {
+		font-family: @a-serif;
+		font-size: 1.15rem;
+		a { color: @a-ink; }
+		a:hover { color: @a-accent; }
+	}
+	.meta, .authors, .pages { color: @a-muted; }
+}
+.obj_galley_link {
+	border-radius: 4px;
+	border-color: @a-accent;
+	color: @a-accent;
+	&:hover, &:focus { background: @a-accent; border-color: @a-accent; color: #fff; }
+}
+.obj_issue_summary, .pkp_structure_sidebar .pkp_block, .obj_article_details .entry_details {
+	background: #fff;
+	border-color: @a-line;
+	border-radius: 0;
+}
+.tift-board h3 { border-bottom-color: @a-accent; }
+
+.pkp_structure_footer_wrapper { background: @a-ink; }
+.pkp_brand_footer { background: darken(@a-ink, 3%); }

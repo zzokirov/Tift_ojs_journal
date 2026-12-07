@@ -8,3 +8,30 @@ msgstr "TIFT Journals"
 
 msgid "plugins.themes.tift.description"
 msgstr "Theme for TIFT scientific journals, based on the Default theme."
+
+msgid "plugins.themes.tift.option.variant.label"
+msgstr "Journal style"
+
+msgid "plugins.themes.tift.option.variant.finance"
+msgstr "Finance (dark navy, green)"
+
+msgid "plugins.themes.tift.option.variant.arch"
+msgstr "Architecture (paper, terracotta)"
+
+msgid "plugins.themes.tift.hero.kicker"
+msgstr "Scientific journal · Open access"
+
+msgid "plugins.themes.tift.hero.submit"
+msgstr "Submit article"
+
+msgid "plugins.themes.tift.hero.current"
+msgstr "Current issue"
+
+msgid "plugins.themes.tift.hero.issues"
+msgstr "Issues"
+
+msgid "plugins.themes.tift.hero.articles"
+msgstr "Articles"
+
+msgid "plugins.themes.tift.hero.access"
+msgstr "Access"

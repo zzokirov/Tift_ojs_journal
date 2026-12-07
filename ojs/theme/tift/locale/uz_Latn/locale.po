@@ -8,3 +8,30 @@ msgstr "TIFT jurnallari"
 
 msgid "plugins.themes.tift.description"
 msgstr "TIFT ilmiy jurnallari uchun mavzu (Default mavzu asosida)."
+
+msgid "plugins.themes.tift.option.variant.label"
+msgstr "Jurnal uslubi"
+
+msgid "plugins.themes.tift.option.variant.finance"
+msgstr "Moliya (to'q ko'k, yashil)"
+
+msgid "plugins.themes.tift.option.variant.arch"
+msgstr "Arxitektura (bej, terrakota)"
+
+msgid "plugins.themes.tift.hero.kicker"
+msgstr "Ilmiy jurnal · Ochiq kirish"
+
+msgid "plugins.themes.tift.hero.submit"
+msgstr "Maqola yuborish"
+
+msgid "plugins.themes.tift.hero.current"
+msgstr "Joriy son"
+
+msgid "plugins.themes.tift.hero.issues"
+msgstr "Sonlar"
+
+msgid "plugins.themes.tift.hero.articles"
+msgstr "Maqolalar"
+
+msgid "plugins.themes.tift.hero.access"
+msgstr "Kirish"
