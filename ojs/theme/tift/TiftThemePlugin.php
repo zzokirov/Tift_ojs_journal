@@ -82,6 +82,13 @@ class TiftThemePlugin extends ThemePlugin
             if (!$context || !in_array('uz_Latn', (array) $context->getSupportedLocales())) {
                 return;
             }
+            // URL'da til ko'rsatilgan bo'lsa (/{jurnal}/en/...), unga tegmaymiz:
+            // aks holda cookie saqlamaydigan mijozlar (botlar) cheksiz redirectga tushadi.
+            $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+            $segments = array_filter(explode('/', $path), 'strlen');
+            if (array_intersect($segments, (array) $context->getSupportedLocales())) {
+                return;
+            }
             setcookie('tift_lang_init', '1', ['expires' => time() + 31536000, 'path' => '/', 'samesite' => 'Lax']);
             $_COOKIE['tift_lang_init'] = '1';
             if (isset($_COOKIE['currentLocale'])) {

@@ -204,8 +204,11 @@ class TiftStrings
         if ($value === '') {
             return '—';
         }
-        if ($lang !== 'uz' && preg_match('/^\s*yiliga\s+(\d+)\s*(?:marta|son)\s*$/iu', $value, $m)) {
-            $n = (int) $m[1];
+        if (preg_match('/^\s*(?:yiliga\s+(\d+)\s*(?:marta|son)|(\d+)\s+раза?\s+в\s+год|(\d+)\s+times\s+a\s+year)\s*$/iu', $value, $m)) {
+            $n = (int) ($m[1] ?: ($m[2] ?? '') ?: ($m[3] ?? ''));
+            if ($lang === 'uz') {
+                return "Yiliga {$n} marta";
+            }
             return $lang === 'ru'
                 ? $n . ' ' . self::ruPlural($n, 'раз', 'раза', 'раз') . ' в год'
                 : ($n === 1 ? 'Once a year' : ($n === 2 ? 'Twice a year' : "{$n} times a year"));
