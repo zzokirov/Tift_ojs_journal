@@ -219,13 +219,14 @@ class FileStore:
         self.copied = {}
 
     def place(self, src, name):
-        if src in self.copied:
-            return self.copied[src]
+        key = (src, name)
+        if key in self.copied:
+            return self.copied[key]
         rel = f"{self.files_dir}/{name}"
         dest = os.path.join(self.out_dir, rel)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         shutil.copy2(src, dest)
-        self.copied[src] = rel
+        self.copied[key] = rel
         return rel
 
 
