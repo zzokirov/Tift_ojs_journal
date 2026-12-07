@@ -99,6 +99,10 @@ OLD=/etc/nginx/conf.d/tift-journal.conf
 cp -a "$OLD" "/root/tift-journal.conf.bak.$TS"
 # Eski sayt blokidan architect-edu nomini olib tashlaymiz (journal.tift.uz o'zgarmaydi)
 sed -i -E "/server_name/ s/[[:space:]]+${DOMAIN//./\\.}//g" "$OLD"
+# Eski blok asosiy saytni aniq nomi bilan qabul qilishi shart: aks holda u faqat
+# "yagona blok" bo'lgani uchun ishlagan bo'ladi va yangi blok qo'shilgach so'rovlar OJS'ga ketadi.
+MAIN_DOMAIN="${MAIN_DOMAIN:-journal.tift.uz}"
+sed -i -E "/server_name[[:space:]]/{/[[:space:]]${MAIN_DOMAIN//./\\.}[[:space:];]/!s/server_name[[:space:]]+/server_name $MAIN_DOMAIN /}" "$OLD"
 # Eski blokdagi SSL sertifikat yo'llarini olamiz (snakeoil; haqiqiy HTTPS Cloudflare'da)
 CERT=$(grep -m1 -E '^\s*ssl_certificate\s' "$OLD" | awk '{print $2}' | tr -d ';' || true)
 KEY=$(grep -m1 -E '^\s*ssl_certificate_key\s' "$OLD" | awk '{print $2}' | tr -d ';' || true)
