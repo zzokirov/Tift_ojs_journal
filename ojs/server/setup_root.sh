@@ -126,14 +126,16 @@ server {
     location ~ /\.(?!well-known) { deny all; }
 
     location / {
-        try_files \$uri \$uri/ /index.php\$is_args\$args;
+        try_files \$uri \$uri/ /index.php\$uri\$is_args\$args;
     }
     location ~ ^(.+\.php)(/.*)?\$ {
         fastcgi_split_path_info ^(.+\.php)(/.*)\$;
+        # try_files PATH_INFO'ni bo'shatib yuboradi (nginx muammosi), shuning uchun oldin saqlaymiz
+        set \$path_info \$fastcgi_path_info;
         try_files \$fastcgi_script_name =404;
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
-        fastcgi_param PATH_INFO \$fastcgi_path_info;
+        fastcgi_param PATH_INFO \$path_info;
         fastcgi_param HTTPS on;
         fastcgi_pass unix:/run/php/ojs.sock;
         fastcgi_read_timeout 300;
