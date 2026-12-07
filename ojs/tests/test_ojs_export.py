@@ -95,6 +95,22 @@ class ExportTest(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             self.assertIn('encoding="base64"', f.read())
 
+    def test_large_issue_pdf_goes_manual(self):
+        old = ox.MAX_EMBED_BYTES
+        ox.MAX_EMBED_BYTES = 10
+        try:
+            path, out, rep = self._export(embed=True)
+        finally:
+            ox.MAX_EMBED_BYTES = old
+        ok, errs = ox.validate(path, XSD)
+        self.assertTrue(ok, errs)
+        with open(path, encoding="utf-8") as f:
+            xml = f.read()
+        self.assertNotIn("<issue_galleys>", xml)
+        self.assertIn('<href src="files/article_101.pdf"', xml)
+        self.assertTrue(os.path.exists(os.path.join(out, "files", "manual_issue_galleys", "issue_7.pdf")))
+        self.assertTrue(any("qo'lda" in w for w in rep.warnings))
+
     def test_name_split(self):
         self.assertEqual(ox.split_name("Zokirov Sanjar", "family-first"), ("Sanjar", "Zokirov"))
         self.assertEqual(ox.split_name("John Smith", "given-first"), ("John", "Smith"))

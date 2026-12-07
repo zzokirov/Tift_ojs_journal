@@ -22,6 +22,11 @@ XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
 ET.register_namespace("", PKP_NS)
 ET.register_namespace("xsi", XSI_NS)
 
+# OJS importi XML'ni LIBXML_PARSEHUGE'siz o'qiydi: bitta matn tuguni 10 MB dan oshmasligi kerak.
+# base64 hajmni ~4/3 ga oshiradi, shuning uchun XML ichiga joylanadigan fayl 7 MB dan kichik bo'lishi shart.
+MAX_EMBED_BYTES = 7 * 1024 * 1024
+COVER_MAX_PX = 1600
+
 # OJS: STATUS_PUBLISHED = 3
 STATUS_PUBLISHED = "3"
 LANGS = ("uz", "ru", "en")
@@ -181,6 +186,30 @@ def _b64(path):
         return base64.b64encode(f.read()).decode("ascii")
 
 
+def cover_bytes(path):
+    """Muqovani XML'ga joylash uchun tayyorlaydi: katta bo'lsa Pillow bilan kichraytiradi.
+    (bytes, kengaytma, mime) yoki None (juda katta va kichraytirib bo'lmadi)."""
+    ext = os.path.splitext(path)[1].lower()
+    if os.path.getsize(path) <= 1024 * 1024:
+        with open(path, "rb") as f:
+            return f.read(), ext, _mime(path)
+    try:
+        from io import BytesIO
+        from PIL import Image
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((COVER_MAX_PX, COVER_MAX_PX))
+            buf = BytesIO()
+            im.save(buf, "JPEG", quality=85, optimize=True)
+            data = buf.getvalue()
+        return data, ".jpg", "image/jpeg"
+    except Exception:
+        if os.path.getsize(path) <= MAX_EMBED_BYTES:
+            with open(path, "rb") as f:
+                return f.read(), ext, _mime(path)
+        return None
+
+
 class FileStore:
     """Fayllarni eksport papkasiga nusxalaydi (href rejimi uchun)."""
 
@@ -252,7 +281,9 @@ def build_article(parent, article, issue, opts, store, report, seq, art_file):
                   created_at=date_sub, updated_at=date_pub)
         _sub(sf, "name", f"{article.pk}.{ext}", locale=locale)
         f = _sub(sf, "file", id=file_id, filesize=os.path.getsize(art_file), extension=ext)
-        if opts.embed:
+        if opts.embed and os.path.getsize(art_file) > MAX_EMBED_BYTES:
+            report.warn(f"Maqola #{article.pk}: fayl 7 MB dan katta — embed o'rniga href ishlatildi (CLI import kerak)")
+        if opts.embed and os.path.getsize(art_file) <= MAX_EMBED_BYTES:
             _sub(f, "embed", _b64(art_file), encoding="base64", mime_type=_mime(art_file))
         else:
             rel = store.place(art_file, f"article_{article.pk}.{ext}")
@@ -359,14 +390,24 @@ def build_issue(issue, articles, opts, out_dir, report, current=False, article_f
     build_sections(root, sections, opts)
 
     cover = file_path(getattr(issue, "cover_image", None)) if opts.issue_covers else None
-    if cover:
+    prepared = cover_bytes(cover) if cover else None
+    if cover and not prepared:
+        report.warn(f"{issue}: muqova juda katta, XML'ga qo'shilmadi — OJS'da qo'lda yuklang ({cover})")
+    if prepared:
+        data, ext, mime = prepared
         covers = _sub(root, "covers")
         c = _sub(covers, "cover", locale=opts.loc(opts.primary_lang))
-        _sub(c, "cover_image", f"cover_issue_{issue.pk}{os.path.splitext(cover)[1].lower()}")
+        _sub(c, "cover_image", f"cover_issue_{issue.pk}{ext}")
         _sub(c, "cover_image_alt_text", str(issue))
-        _sub(c, "embed", _b64(cover), encoding="base64", mime_type=_mime(cover))
+        _sub(c, "embed", base64.b64encode(data).decode("ascii"), encoding="base64", mime_type=mime)
 
     full_pdf = file_path(getattr(issue, "full_pdf", None)) if opts.issue_galleys else None
+    if full_pdf and os.path.getsize(full_pdf) > MAX_EMBED_BYTES:
+        # OJS issue galley faqat embed qabul qiladi; katta fayl importni buzadi
+        rel = store.place(full_pdf, f"manual_issue_galleys/issue_{issue.pk}.pdf")
+        report.warn(f"{issue}: to'liq son PDF'i {os.path.getsize(full_pdf) // (1024 * 1024)} MB — XML'ga sig'maydi, "
+                    f"OJS'da Issues → {issue} → Galleys orqali qo'lda yuklang: {rel}")
+        full_pdf = None
     if full_pdf:
         igs = _sub(root, "issue_galleys")
         ig = _sub(igs, "issue_galley", locale=opts.loc(opts.primary_lang))
@@ -407,6 +448,6 @@ def validate(path, xsd_path):
     except ImportError:
         return None, ["lxml o'rnatilmagan — tekshiruv o'tkazib yuborildi"]
     schema = etree.XMLSchema(etree.parse(xsd_path))
-    doc = etree.parse(path)
+    doc = etree.parse(path, etree.XMLParser(huge_tree=True))
     ok = schema.validate(doc)
     return ok, [str(e) for e in schema.error_log]
