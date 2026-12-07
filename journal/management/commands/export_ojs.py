@@ -70,6 +70,8 @@ class Command(BaseCommand):
                             help="Til moslash (standart: uz=uz_Latn, ru=ru, en=en). Kirill uchun: --locale uz=uz")
         parser.add_argument('--journal-path', action='append', default=[],
                             help="OJS'dagi jurnal yo'li (path, maks. 32 belgi): eski-slug=yangi-path")
+        parser.add_argument('--skip-full-issue-records', action='store_true',
+                            help="O'z fayli yo'q 'to'liq son' yozuvlarini maqola sifatida o'tkazmaslik (standart: o'tkaziladi)")
         parser.add_argument('--validate', action='store_true', help="Har bir XML'ni ojs/xsd/native.xsd bo'yicha tekshirish (lxml kerak)")
 
     def handle(self, *args, **o):
@@ -125,7 +127,7 @@ class Command(BaseCommand):
                 )
                 # "To'liq son" yozuvlari: o'z fayli yo'q, PDF songa biriktirilgan. OJS'da bu
                 # PDF son galleyi bo'lib o'tadi, shuning uchun yozuvning o'zi maqola sifatida kerak emas.
-                if ox.file_path(issue.full_pdf):
+                if o['skip_full_issue_records'] and ox.file_path(issue.full_pdf):
                     full = [a for a in arts if not _article_pdf(a)]
                     for a in full:
                         report.warn(f"Maqola #{a.pk} \"{a.title[:60]}\": o'z fayli yo'q, son to'liq PDF'i bor — "
