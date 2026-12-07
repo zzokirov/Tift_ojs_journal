@@ -19,14 +19,29 @@ PHPV=8.3
 
 [ "$(id -u)" -eq 0 ] || { echo "sudo bilan ishga tushiring: sudo bash $0"; exit 1; }
 
+# Boshqa apt jarayoni (masalan, avtomatik yangilanish) tugashini kutamiz
+wait_apt() {
+    local n=0
+    while pgrep -x apt-get >/dev/null || pgrep -x apt >/dev/null || pgrep -x dpkg >/dev/null \
+          || pgrep -f unattended-upgr >/dev/null; do
+        [ $n -eq 0 ] && echo "Boshqa apt jarayoni ishlayapti, tugashini kutyapman..."
+        n=$((n+1)); [ $n -gt 120 ] && { echo "apt 10 daqiqadan beri band. Keyinroq qayta urinib ko'ring."; exit 1; }
+        sleep 5
+    done
+}
+APT="apt-get -o DPkg::Lock::Timeout=600"
+
 echo "== 1. PHP $PHPV"
-if ! command -v php$PHPV >/dev/null 2>&1; then
-    apt-get update -q
-    apt-get install -y -q software-properties-common
-    add-apt-repository -y ppa:ondrej/php
-    apt-get update -q
+wait_apt
+if ! ls /etc/apt/sources.list.d/ 2>/dev/null | grep -q ondrej; then
+    $APT update -q
+    $APT install -y -q software-properties-common
+    add-apt-repository -y -n ppa:ondrej/php
 fi
-apt-get install -y -q php$PHPV-fpm php$PHPV-cli php$PHPV-pgsql php$PHPV-mbstring php$PHPV-xml \
+wait_apt
+$APT update -q
+wait_apt
+$APT install -y -q php$PHPV-fpm php$PHPV-cli php$PHPV-pgsql php$PHPV-mbstring php$PHPV-xml \
     php$PHPV-intl php$PHPV-gd php$PHPV-zip php$PHPV-curl php$PHPV-bcmath unzip
 php$PHPV -v | head -1
 
