@@ -324,8 +324,6 @@ def build_article(parent, article, issue, opts, store, report, seq, art_file):
                 kel = _sub(kwel, "keyword")
                 _sub(kel, "name", k)
 
-    _sub(_sub(pub, "languages", locale=locale), "language", lang)
-
     authors = parse_authors(article)
     if authors:
         ael = _sub(pub, "authors")

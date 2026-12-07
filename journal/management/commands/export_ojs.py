@@ -123,6 +123,14 @@ class Command(BaseCommand):
                     .select_related('category')
                     .order_by('order_in_issue', 'start_page', 'id')
                 )
+                # "To'liq son" yozuvlari: o'z fayli yo'q, PDF songa biriktirilgan. OJS'da bu
+                # PDF son galleyi bo'lib o'tadi, shuning uchun yozuvning o'zi maqola sifatida kerak emas.
+                if ox.file_path(issue.full_pdf):
+                    full = [a for a in arts if not _article_pdf(a)]
+                    for a in full:
+                        report.warn(f"Maqola #{a.pk} \"{a.title[:60]}\": o'z fayli yo'q, son to'liq PDF'i bor — "
+                                    f"to'liq son yozuvi deb hisoblanib o'tkazib yuborildi")
+                    arts = [a for a in arts if a not in full]
                 root = ox.build_issue(issue, arts, opts, idir, report,
                                       current=(idx == len(issues) - 1), article_file=_article_pdf)
                 name = f"issue_{issue.year}_v{issue.volume}_n{issue.number}_{issue.pk}.xml"

@@ -120,7 +120,8 @@ server {
     index index.php;
     client_max_body_size 64M;
 
-    # OJS ichki papkalari tashqaridan ochilmasin
+    # OJS ichki papkalari tashqaridan ochilmasin (lib/pkp/styles — ikonka shriftlari, ochiq bo'lishi kerak)
+    location ^~ /lib/pkp/styles/ { expires 30d; }
     location ~ ^/(cache|classes|dbscripts|lib|locale|registry|tools|vendor)/ { deny all; }
     location ~ /config\.inc\.php$ { deny all; }
     location ~ /\.(?!well-known) { deny all; }
