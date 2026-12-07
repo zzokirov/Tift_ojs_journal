@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+
+msgid "plugins.themes.tift.name"
+msgstr "Журналы TIFT"
+
+msgid "plugins.themes.tift.description"
+msgstr "Тема для научных журналов TIFT на основе темы по умолчанию."

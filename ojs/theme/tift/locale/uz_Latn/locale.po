@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: uz_Latn\n"
+
+msgid "plugins.themes.tift.name"
+msgstr "TIFT jurnallari"
+
+msgid "plugins.themes.tift.description"
+msgstr "TIFT ilmiy jurnallari uchun mavzu (Default mavzu asosida)."

@@ -11,3 +11,6 @@ staticfiles/
 *.docx
 
 *.backup_*
+
+# OJS eksport natijasi
+ojs_export/

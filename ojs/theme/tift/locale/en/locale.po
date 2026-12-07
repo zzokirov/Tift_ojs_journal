@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "plugins.themes.tift.name"
+msgstr "TIFT Journals"
+
+msgid "plugins.themes.tift.description"
+msgstr "Theme for TIFT scientific journals, based on the Default theme."
