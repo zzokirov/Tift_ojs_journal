@@ -209,7 +209,11 @@
 		<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-ink">
 			{foreach from=$h.staff item=m}
 			<li class="flex items-center gap-4 border-b border-rule py-5 sm:pr-6">
-				<span class="h-14 w-14 shrink-0 rounded-full bg-paper ring-1 ring-rule text-terra flex items-center justify-center font-serif text-xl font-bold">{$m.initial|escape}</span>
+				{if $m.photo}
+					<img src="{$m.photo|escape}" alt="{$m.name|escape}" class="h-14 w-14 rounded-full object-cover shrink-0 grayscale" loading="lazy">
+				{else}
+					<span class="h-14 w-14 shrink-0 rounded-full bg-paper ring-1 ring-rule text-terra flex items-center justify-center font-serif text-xl font-bold">{$m.initial|escape}</span>
+				{/if}
 				<div class="min-w-0">
 					<p class="font-serif text-lg font-semibold text-ink leading-snug">{$m.name|escape}</p>
 					<p class="text-sm text-stone">{$m.position|escape}</p>
@@ -443,7 +447,11 @@
 		<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 			{foreach from=$h.staff item=m}
 			<li class="flex items-center gap-4 rounded-xl ring-1 ring-rule p-4 hover:ring-emerald-300 transition">
-				<span class="h-12 w-12 shrink-0 rounded-lg bg-fin-bg text-fin-em flex items-center justify-center fin-mono font-bold">{$m.initial|escape}</span>
+				{if $m.photo}
+					<img src="{$m.photo|escape}" alt="{$m.name|escape}" class="h-12 w-12 rounded-lg object-cover shrink-0" loading="lazy">
+				{else}
+					<span class="h-12 w-12 shrink-0 rounded-lg bg-fin-bg text-fin-em flex items-center justify-center fin-mono font-bold">{$m.initial|escape}</span>
+				{/if}
 				<div class="min-w-0">
 					<p class="font-semibold text-ink leading-snug">{$m.name|escape}</p>
 					<p class="text-sm text-stone">{$m.position|escape}</p>

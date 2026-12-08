@@ -93,3 +93,17 @@ Xato bo'lsa — o'sha son XML faylini tuzatib, faqat uni qayta yuklash mumkin.
 python ojs/tests/test_ojs_export.py
 ```
 Soxta jurnal/son/maqolalardan XML yasaydi va `ojs/xsd/native.xsd` bo'yicha tekshiradi (lxml kerak).
+
+## Tahririyat a'zolarini ko'chirish
+
+Eski saytdagi a'zolar (rasm, ilmiy daraja, ma'lumot bilan) OJS foydalanuvchilari sifatida "masthead" rollariga joylanadi.
+Ular faqat saytda ko'rinadi, panelga kira olmaydi (emaili yo'qlari o'chirilgan holda yaratiladi).
+
+```bash
+# Django serverida (faqat o'qiydi):
+python manage.py export_board --out ~/ojs_board --journal-path <eski-slug>=moliya --journal-path <eski-slug>=arxitektura-va-talim
+# OJS bilan (qayta ishga tushirish xavfsiz):
+php ojs/server/import_board.php ~/ojs_board/board.json /home/devuser/apps/ojs
+```
+
+Keyin a'zolarni panelda **Users & Roles** bo'limida tahrirlash mumkin.

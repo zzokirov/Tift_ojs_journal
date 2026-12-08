@@ -33,6 +33,7 @@ class TiftThemePlugin extends ThemePlugin
         'frontend/pages/issue.tpl',
         'frontend/pages/article.tpl',
         'frontend/pages/indexSite.tpl',
+        'frontend/pages/editorialMasthead.tpl',
     ];
 
     public function init()
@@ -219,6 +220,11 @@ class TiftThemePlugin extends ThemePlugin
                 break;
             case 'frontend/pages/article.tpl':
                 $vars['tiftArticle'] = $this->articleData($request, $context, $templateMgr, $lang);
+                break;
+            case 'frontend/pages/editorialMasthead.tpl':
+                $vars['tiftBoard'] = $this->boardData($context);
+                $vars['tiftAreas'] = array_values(array_filter(array_map('trim',
+                    explode(',', (string) $this->getOption('researchAreas')))));
                 break;
         }
 
@@ -501,34 +507,90 @@ class TiftThemePlugin extends ThemePlugin
         ];
     }
 
+    /** Rahbariyat kartochkalarida ko'rsatiladigan rollar (import_board.php nomlari, inglizcha) */
+    public const LEADERSHIP_ROLES = ['Editor-in-Chief', 'Deputy Editor-in-Chief', 'Executive Secretary'];
+
     protected function mastheadStaff($context, int $limit): array
     {
-        $staff = [];
+        $all = $this->boardData($context);
+        $list = array_merge($all['leadership'], $all['members']);
+        usort($list, fn ($a, $b) => [$a['order'], $a['name']] <=> [$b['order'], $b['name']]);
+        return array_slice($list, 0, $limit);
+    }
+
+    /**
+     * Tahririyat: masthead rollaridagi foydalanuvchilar, eski saytdagi tartibda.
+     * @return array{leadership: array, members: array}
+     */
+    protected function boardData($context): array
+    {
+        static $cache = [];
+        $cid = (int) $context->getId();
+        if (isset($cache[$cid])) {
+            return $cache[$cid];
+        }
+        $leadership = $members = [];
         try {
+            $request = Application::get()->getRequest();
+            $publicDir = $request->getBaseUrl() . '/' . (new \PKP\file\PublicFileManager())->getSiteFilesPath();
+            $locale = Locale::getLocale();
             $roles = Repo::userGroup()->getSortedMastheadUserGroups($context);
-            $ids = Repo::userGroup()->getMastheadUserIdsByRoleIds($roles->all(), $context->getId());
+            $ids = Repo::userGroup()->getMastheadUserIdsByRoleIds($roles->all(), $cid);
+            $userIds = array_merge([], ...array_values(array_map('array_values', $ids)));
+            $extra = [];
+            if ($userIds) {
+                foreach (DB::table('user_settings')->whereIn('user_id', $userIds)
+                    ->whereIn('setting_name', ['tiftBoardOrder', 'tiftDegree', 'tiftShowEmail'])->get() as $row) {
+                    $extra[$row->user_id][$row->setting_name][$row->locale] = $row->setting_value;
+                }
+            }
+            $seen = [];
+            $rank = 0;
             foreach ($roles as $groupId => $group) {
+                $rank++;
+                $groupName = $group->name;
+                $en = is_array($groupName) ? ($groupName['en'] ?? '') : '';
+                $isLead = in_array($en, self::LEADERSHIP_ROLES, true);
                 foreach ($ids[$groupId] ?? [] as $userId) {
-                    $user = Repo::user()->get($userId, true);
-                    if (!$user) {
+                    if (isset($seen[$userId])) {
                         continue;
                     }
-                    $name = $user->getFullName();
-                    $staff[] = [
+                    $user = Repo::user()->get($userId, true);
+                    if (!$user || $user->getUsername() === 'admin') {
+                        continue;
+                    }
+                    $seen[$userId] = true;
+                    $name = (string) ($user->getLocalizedData('preferredPublicName') ?: $user->getFullName());
+                    $img = $user->getData('profileImage');
+                    $x = $extra[$userId] ?? [];
+                    $deg = $x['tiftDegree'] ?? [];
+                    $row = [
                         'name' => $name,
                         'initial' => mb_substr($name, 0, 1),
-                        'position' => $group->getLocalizedData('name'),
-                        'photo' => null,
+                        'position' => (string) $group->getLocalizedData('name'),
+                        'roleKey' => $en,
+                        'isMember' => $en === 'Editorial Board Member',
+                        'photo' => !empty($img['uploadName']) ? $publicDir . '/' . $img['uploadName'] : null,
+                        'degree' => $deg[$locale] ?? ($deg ? reset($deg) : ''),
+                        'bio' => $this->plainText((string) $user->getLocalizedData('biography')),
+                        'workplace' => (string) $user->getLocalizedData('affiliation'),
+                        'email' => !empty($x['tiftShowEmail']) ? $user->getEmail() : '',
+                        'order' => isset($x['tiftBoardOrder']['']) ? (int) $x['tiftBoardOrder'][''] : 1000 + $rank,
                     ];
-                    if (count($staff) >= $limit) {
-                        return $staff;
+                    if ($isLead) {
+                        $leadership[] = $row;
+                    } else {
+                        $members[] = $row;
                     }
                 }
             }
+            $sort = fn ($a, $b) => [$a['order'], $a['name']] <=> [$b['order'], $b['name']];
+            usort($leadership, $sort);
+            usort($members, $sort);
         } catch (\Throwable $e) {
-            error_log('TIFT theme (masthead): ' . $e->getMessage());
+            error_log('TIFT theme (board): ' . $e->getMessage());
         }
-        return $staff;
+        return $cache[$cid] = ['leadership' => $leadership, 'members' => $members];
     }
 
     protected function archiveData($request, $context, string $lang): array
