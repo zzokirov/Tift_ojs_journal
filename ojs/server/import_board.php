@@ -36,7 +36,7 @@ use APP\core\Application;
 use APP\facades\Repo;
 use Illuminate\Support\Facades\DB;
 use PKP\core\Core;
-use PKP\file\PublicFileManager;
+use APP\file\PublicFileManager;
 use PKP\security\Role;
 use PKP\security\Validation;
 use PKP\userGroup\UserGroup;
