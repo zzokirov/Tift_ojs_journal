@@ -146,6 +146,15 @@ class TiftBoardImport extends \PKP\cliTool\CommandLineTool
                 $found->masthead = true;
                 $found->save();
             }
+            // Eloquent konstruktori ko'p tilli sozlamalarni saqlamaydi — to'g'ridan-to'g'ri yozamiz
+            foreach ($names as $locale => [$one, $many]) {
+                foreach (['name' => $one, 'namePlural' => $many, 'abbrev' => mb_substr($one, 0, 3)] as $setting => $value) {
+                    DB::table('user_group_settings')->updateOrInsert(
+                        ['user_group_id' => (int) $found->id, 'locale' => $locale, 'setting_name' => $setting],
+                        ['setting_value' => $value]
+                    );
+                }
+            }
             $ids[$key] = (int) $found->id;
         }
         return $ids;
@@ -155,6 +164,8 @@ class TiftBoardImport extends \PKP\cliTool\CommandLineTool
     protected function saveGroupOrder($context, array $groups): void
     {
         $current = array_map('intval', (array) $context->getData('mastheadUserGroupIds'));
+        $live = DB::table('user_groups')->where('context_id', $context->getId())->pluck('user_group_id')->map(fn ($i) => (int) $i)->all();
+        $current = array_values(array_intersect($current, $live));
         $order = array_values(array_unique(array_merge(array_values($groups), $current)));
         DB::table('journal_settings')->updateOrInsert(
             ['journal_id' => $context->getId(), 'locale' => '', 'setting_name' => 'mastheadUserGroupIds'],
