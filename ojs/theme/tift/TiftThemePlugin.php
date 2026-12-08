@@ -532,7 +532,7 @@ class TiftThemePlugin extends ThemePlugin
         $leadership = $members = [];
         try {
             $request = Application::get()->getRequest();
-            $publicDir = $request->getBaseUrl() . '/' . (new \PKP\file\PublicFileManager())->getSiteFilesPath();
+            $publicDir = $request->getBaseUrl() . '/' . (new \APP\file\PublicFileManager())->getSiteFilesPath();
             $locale = Locale::getLocale();
             $roles = Repo::userGroup()->getSortedMastheadUserGroups($context);
             $ids = Repo::userGroup()->getMastheadUserIdsByRoleIds($roles->all(), $cid);
